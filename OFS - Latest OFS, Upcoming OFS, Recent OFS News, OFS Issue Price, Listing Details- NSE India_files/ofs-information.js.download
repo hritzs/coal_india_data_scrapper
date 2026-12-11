@@ -1,0 +1,746 @@
+"use strict";
+
+var _extends = Object.assign || function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; };
+
+function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
+
+function _possibleConstructorReturn(self, call) { if (!self) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return call && (typeof call === "object" || typeof call === "function") ? call : self; }
+
+function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function, not " + typeof superClass); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, enumerable: false, writable: true, configurable: true } }); if (superClass) Object.setPrototypeOf ? Object.setPrototypeOf(subClass, superClass) : subClass.__proto__ = superClass; }
+
+var stringToHTML = function stringToHTML(str) {
+  var parser = new DOMParser();
+  var doc = parser.parseFromString(str, "text/html");
+  var value = doc.body;
+  var val = value.innerHTML || "";
+  if (val.indexOf("href=") >= 0) {
+    var anchortag = value.getElementsByTagName("a")[0] || "";
+    val = a({ href: anchortag.href, target: "_blank" }, anchortag.innerText);
+  }
+  return val;
+};
+var imageType = ["jpg", "png", "jpeg", "svg"];
+
+var IPOTable = function (_BlinkElement) {
+  _inherits(IPOTable, _BlinkElement);
+
+  function IPOTable(args) {
+    _classCallCheck(this, IPOTable);
+
+    var _this = _possibleConstructorReturn(this, _BlinkElement.call(this));
+
+    var attr = B.extractArgAttrs(args);
+    _this.state = new B.State({
+      row: attr.row,
+      data: attr.data || []
+    });
+
+    var data = _this.state.data || [];
+
+    function format(val) {
+      var readmore = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : false;
+
+      if (parseFloat(val) || parseFloat(val) === 0) {
+        return td({ class: "text-align-right" }, DecimalFixed(val).toString());
+      }
+      return td(readmore ? convertToReadMore(val) : val);
+    }
+
+    var seriesData = [];
+    data.series && data.series.forEach(function (d, index) {
+      seriesData.push(tr(td(d.value)));
+    });
+
+    var infoTable = [];
+    //infoTable.push(tr(th({ width: "30%", id: 'Symbol' }, "Symbol"), td(data.symbol || "")));
+    data.dataList && data.dataList.forEach(function (d, index) {
+      infoTable.push(tr(th(d.title, { id: d.title } || ""), d.value.indexOf(".zip") >= 0 ? td({}, a({ href: d.value == null ? "" : "https://nsearchives.nseindia.com/content/ipo/" + d.value, target: "_blank" }, img({
+        src: "/assets/images/icon-zip.svg",
+        height: "17",
+        width: "14", alt: "zip", title: "zip"
+      }), " download")) : d.title === 'Symbol' ? td(d.value || "") : td(stringToHTML(d.value) || "")));
+    });
+    var getLeftTable = function getLeftTable() {
+      return div({ class: "table-wrap" }, table({ class: "w-100 common_table table-bordered" }, tbody(concatArr([{}], infoTable || ""))));
+    };
+    /*let getLeftTable = () => {
+            return div({class:'table-wrap'}, table({class : 'w-100 common_table table-bordered'},
+                tbody(
+                    tr(
+                        th({width : '30%'},'Sybmol'),
+                        td(data.symbol || ""),
+                    ),
+                    tr(
+                        th('Series'),
+                        td({class:'p-0'},
+                            table({class : 'w-100 common_table alt_row'},tbody(
+                                concatArr([{}], seriesData || "")
+                            ))
+                        )
+                    ),
+                    tr(
+                        th('Issue Period '),
+                        td(data.issuePeriod || "")
+                    ),
+                    tr(
+                        th('Post Issue Modification Period'),
+                        td(data.modificationDate || "")
+                    ),
+                )
+            ))
+        };*/
+
+    var dom = div({}, getLeftTable());
+
+    //mandatory code for a BlinkUI component
+    _this.args = dom.args;
+    _this.elem = dom.elem;
+    _this.elem.cmp = _this;
+    //mandatory code for a BlinkUI component ends
+    return _this;
+  }
+
+  return IPOTable;
+}(BlinkElement);
+
+instantiate("IPOTable", IPOTable);
+
+var DemandGraphTable = function (_BlinkElement2) {
+  _inherits(DemandGraphTable, _BlinkElement2);
+
+  function DemandGraphTable(args) {
+    _classCallCheck(this, DemandGraphTable);
+
+    var _this2 = _possibleConstructorReturn(this, _BlinkElement2.call(this));
+
+    var attr = B.extractArgAttrs(args);
+    _this2.state = new B.State({
+      row: attr.row,
+      data: attr.data || [],
+      series: attr.series || false
+    });
+
+    var data = _this2.state.data;
+
+    function format(val) {
+      var readmore = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : false;
+
+      if (parseFloat(val) || parseFloat(val) === 0) {
+        return td({ class: "text-align-right" }, DecimalFixed(val).toString());
+      }
+      return td(readmore ? convertToReadMore(val) : val);
+    }
+
+    var getTable = function getTable() {
+      return table({ class: "w-100 common_table table-bordered" }, tbody(tr(td("Total Issue Size"), td(DecimalFixed(data.totalIssueSize, true) || "")), tr(td("Total Bids Received"), td(data.TOTAL_BIDS || "")), tr(td("No. of times issue is subscribed"), td(data.noOfTimeSuscribed || ""))));
+    };
+
+    var getSeriesTable = function getSeriesTable() {
+      if (data.seriesMap) {
+        var seriesData = [];
+        seriesData.push(td("Series"));
+        data.seriesMap && data.seriesMap.forEach(function (d, index) {
+          seriesData.push(td(d.type));
+        });
+
+        var seriesQuantity = [];
+        seriesQuantity.push(td("Quantity"));
+        data.seriesMap && data.seriesMap.forEach(function (d, index) {
+          seriesQuantity.push(td(d.value));
+        });
+
+        return table({ class: "w-100 common_table table-bordered" }, tbody(tr(concatArr([{}], seriesData || "")), tr(concatArr([{}], seriesQuantity || ""))));
+      }
+    };
+
+    var dom = div({ class: "table-wrap mt-3" }, _this2.state.series ? getSeriesTable() : getTable());
+
+    //mandatory code for a BlinkUI component
+    _this2.args = dom.args;
+    _this2.elem = dom.elem;
+    _this2.elem.cmp = _this2;
+    //mandatory code for a BlinkUI component ends
+    return _this2;
+  }
+
+  return DemandGraphTable;
+}(BlinkElement);
+
+instantiate("DemandGraphTable", DemandGraphTable);
+
+var apiData = void 0;
+
+var loadIssueInformation = function loadIssueInformation() {
+  try {
+    var issueInfo = IPOTable({ data: apiData.issueInfo });
+    B.render(issueInfo, B.findOne("#issueInfo"));
+  } catch (e) {
+    console.log(e);
+  }
+};
+
+var loadOfsRetail = function loadOfsRetail(symbol, offerDate) {
+  try {
+    $("#ofsRetail").empty();
+    B.get("/json/liveMarket/ofs-retail.json").then(function (resp) {
+      var respJSONObj = JSON.parse(resp);
+
+      var ofsRetail = customTableAccordion({
+        tableStyle: {
+          id: "ofsRetailTable",
+          class: "common_table customHeight-table tableScroll w-100"
+        },
+        colData: respJSONObj.columns || [],
+        buttonAccessibiltyName: 'Bid Detail',
+        rowData: [],
+        callBack: []
+      });
+      $("#ofsRetailTable").empty();
+      B.render(ofsRetail, B.findOne("#ofsRetail"));
+      B.findOne("#ofsRetailTable .emptyRow").innerHTML = loader;
+
+      B.get("/api/live-ofs-active-issues-ss?index=RS&symbol=" + encodeURIComponent(symbol) + "&offer_date=" + offerDate).then(function (resp) {
+        var respJSON = JSON.parse(resp);
+        ofsRetail.state.rowData = respJSON.data || [];
+
+        $("#ci_retail").find(".asondate span").text(respJSON.timestamp || "-");
+
+        ofsRetail.state.callBack = function (index) {
+          var symbolName = ofsRetail.state.rowData[index].symbol;
+          //console.log("expandedData", expandedData)
+          return bidDetailsTable({
+            tableStyle: {
+              class: "common_table noflex tableScroll customHeight-table w-100"
+            },
+            symbol: symbolName,
+            offerDate: offerDate,
+            type: "RS"
+          });
+        };
+
+        setTimeout(function () {
+          var rowCount = $("#ofsRetailTable tbody tr").length;
+          console.log('rowCount--retailCategory', rowCount);
+          if (rowCount >= 1) {
+            $("#ofsRetailTable tbody tr:first-child .tbtn").trigger('click');
+          }
+        }, 500);
+      });
+    });
+  } catch (e) {
+    console.log(e);
+  }
+};
+
+var loadOfsGeneral = function loadOfsGeneral(symbol, offerDate) {
+  try {
+    $("#ofsGeneral").empty();
+    B.get("/json/liveMarket/ofs-retail.json").then(function (resp) {
+      var respJSONObj = JSON.parse(resp);
+
+      var ofsGeneral = customTableAccordion({
+        tableStyle: {
+          id: "ofsGeneralTable",
+          class: "common_table customHeight-table tableScroll w-100"
+        },
+        colData: respJSONObj.columns || [],
+        buttonAccessibiltyName: 'Bid Detail',
+        rowData: [],
+        callBack: []
+      });
+      $("#ofsGeneralTable").empty();
+      B.render(ofsGeneral, B.findOne("#ofsGeneral"));
+      B.findOne("#ofsGeneralTable .emptyRow").innerHTML = loader;
+
+      B.get("/api/live-ofs-active-issues-ss?index=IS&symbol=" + encodeURIComponent(symbol) + "&offer_date=" + offerDate).then(function (resp) {
+        var respJSON = JSON.parse(resp);
+        ofsGeneral.state.rowData = respJSON.data || [];
+
+        $("#ci_general").find(".asondate span").text(respJSON.timestamp || "-");
+
+        ofsGeneral.state.callBack = function (index) {
+          var symbolName = ofsGeneral.state.rowData[index].symbol;
+          //console.log("expandedData", expandedData)
+          return bidDetailsTable({
+            tableStyle: {
+              class: "common_table noflex tableScroll customHeight-table w-100"
+            },
+            symbol: symbolName,
+            offer_date: offerDate,
+            type: "IS"
+          });
+        };
+
+        setTimeout(function () {
+          var rowCount = $("#ofsGeneralTable tbody tr").length;
+          console.log('rowCount--generalCategory', rowCount);
+          if (rowCount >= 1) {
+            $("#ofsGeneralTable tbody tr:first-child .tbtn").trigger('click');
+          }
+        }, 500);
+      });
+    });
+  } catch (e) {
+    console.log(e);
+  }
+};
+
+function refreshdd() {
+  try {
+    var symbolName = getParameterByName("symbol");
+    var seriesName = getParameterByName("series");
+    var issueType = getParameterByName("type");
+    var offerDate = getParameterByName("offerDate");
+    loadOfsGeneral(symbolName, offerDate);
+  } catch (e) {
+    console.log(e);
+  }
+}
+
+function refreshdr() {
+  try {
+    var symbolName = getParameterByName("symbol");
+    var seriesName = getParameterByName("series");
+    var issueType = getParameterByName("type");
+    var offerDate = getParameterByName("offerDate");
+    loadOfsRetail(symbolName, offerDate);
+  } catch (e) {
+    console.log(e);
+  }
+}
+var loadAPIData = function loadAPIData(symbol, series, type, offerDate) {
+  try {
+    // /api/ofs-detail?symbol=HDFCLIFE -- Issue Information
+    // /api/ofs-activeissues-dd   ---  General
+    // /api/ofs-activeissues-dr  --- Retail
+    var uri = void 0;
+    if (typeof symbol === "undefined" || symbol === null) {
+      alert("Symbol Missing !!! Unable to fetch data");
+      return;
+    }
+    if (typeof symbol !== "undefined" && symbol !== null && typeof series !== "undefined" && series !== null) {
+      uri = "/api/ofs-detail?symbol=" + encodeURIComponent(symbol) + "&series=" + series;
+    } else {
+      uri = "/api/ofs-detail?symbol=" + encodeURIComponent(symbol);
+    }
+    B.get(uri).then(function (resp) {
+      apiData = JSON.parse(resp);
+
+      $("#issueType").text(type || "OFS type");
+      $("#companyName").text(apiData.companyName || "Company Name");
+
+      if (type && type.toLowerCase() === "forthcoming") {
+        loadIssueInformation();
+        $("#issueInfoTab li").eq(0).siblings().remove();
+      } else {
+        loadIssueInformation();
+        loadOfsRetail(symbol, offerDate);
+        loadOfsGeneral(symbol, offerDate);
+      }
+    });
+  } catch (e) {
+    console.log(e);
+  }
+};
+
+B.on(document, "allGood", function () {
+  var symbolName = getParameterByName("symbol");
+  var seriesName = getParameterByName("series");
+  var issueType = getParameterByName("type");
+  var offerDate = getParameterByName("offerDate");
+  loadAPIData(symbolName, seriesName, issueType, offerDate);
+});
+
+var bidDetailsTable = function (_BlinkElement3) {
+  _inherits(bidDetailsTable, _BlinkElement3);
+
+  function bidDetailsTable(args) {
+    _classCallCheck(this, bidDetailsTable);
+
+    var _this3 = _possibleConstructorReturn(this, _BlinkElement3.call(this));
+
+    var attr = B.extractArgAttrs(args);
+    _this3.state = new B.State({
+      symbol: attr.symbol,
+      offerDate: attr.offerDate,
+      offer_date: attr.offer_date,
+      rowData: [],
+      colData: [],
+      type: attr.type || ""
+    });
+    var getDynamicData = function getDynamicData() {
+      B.get("/json/liveMarket/ofs-bid-details.json").then(function (resp) {
+        var respJSONObj = JSON.parse(resp);
+        _this3.state.colData = respJSONObj.columns || [];
+        var ofsType = _this3.state.type;
+        switch (ofsType) {
+          case "RS":
+            B.get("/api/ofs-activeissues-dr?symbol=" + encodeURIComponent(_this3.state.symbol) + "&offerdate=" + _this3.state.offerDate).then(function (resp) {
+              var respJSON = JSON.parse(resp);
+              if (respJSON && respJSON.length) {
+                respJSON.forEach(function (resp) {
+                  var numericPrice = Number(resp.pri);
+                  if (numericPrice === -1) {
+                    resp.pri = "Cut Off price";
+                  } else {
+                    resp.pri = DecimalFixed(resp.pri, false, false, 2);
+                  }
+                });
+              }
+              _this3.state.rowData = respJSON || [];
+            });
+            break;
+          case "IS":
+            B.get("/api/ofs-activeissues-dd?symbol=" + encodeURIComponent(_this3.state.symbol) + "&offerdate=" + _this3.state.offer_date).then(function (resp) {
+              var respJSON = JSON.parse(resp);
+              if (respJSON && respJSON.length) {
+                respJSON.forEach(function (resp) {
+                  var numericPrice = Number(resp.pri);
+                  if (numericPrice === -1) {
+                    resp.pri = "Cut Off price";
+                  } else {
+                    resp.pri = DecimalFixed(resp.pri, false, false, 2);
+                  }
+                });
+              }
+              _this3.state.rowData = respJSON || [];
+            });
+            break;
+        }
+      });
+    };
+
+    getDynamicData();
+
+    var tableId = _extends({}, attr.tableStyle);
+    var dom = table(tableId, thead(tr({ class: "withborder" }, th({ width: "10%" }, " "), th({ width: "12%" }, " "), th({ width: "39%" }, { class: "text-center" }, { colspan: "3" }, "QUANTITY"), th({ width: "39%" }, { class: "text-center" }, { colspan: "3" }, "CUMULATIVE QUANTITY")), tr({ class: "withborder" }, th({ width: "10%" }, "Price Interval"), th({ width: "12%" }, "No. of Bids"), th({ width: "12%" }, "Confirmed"), th({ width: "12%" }, "Yet to be confirmed"), th({ width: "15%" }, "Total"), th({ width: "12%" }, "Confirmed"), th({ width: "12%" }, "Yet to be confirmed"), th({ width: "15%" }, "Total"))), tbody({
+      onStateChange: {
+        state: _this3.state,
+        obj: "rowData",
+        onChange: function onChange(e, v) {
+          e.empty();
+          var rows = [];
+          if (_this3.state.rowData.length > 0) {
+            _this3.state.rowData.forEach(function (row, t) {
+              var rowDomObj = void 0;
+              rowDomObj = tr(concatArr([{ class: "" }], _this3.state.colData.map(function (col, index) {
+                var formatData = "";
+                var className = "";
+                if (col.hide) {
+                  className = "hide";
+                } else if (col.format === "number" || col.type === "quantity" || col.format === "quantity" || col.format === "currNumber") {
+                  className = "text-right";
+                } else if (col.heading.toLowerCase().indexOf("date") >= 0) {
+                  className = "text-center";
+                }
+                //Format
+                if (col.customFormat) {
+                  return td({ width: col.width, class: className }, col.customFormat(row[col.name], row));
+                }
+                if (col.name === "gutterSpace") {
+                  return td({ width: col.width }, "");
+                }
+                if (typeof row[col.name] === "undefined" || row[col.name] === null) {
+                  return td({
+                    width: col.width,
+                    class: col.hide ? "hide" : "text-center"
+                  }, "-");
+                }
+                if (col.format === "quantity") {
+                  var val = parseFloat(row[col.name]);
+                  formatData = DecimalFixed(val, true).toString();
+                }
+                if (col.format === "number" || col.format === "currNumber") {
+                  var _val = parseFloat(row[col.name]);
+                  var dividedBy = col.valueTyp ? parseInt(col.valueTyp) : 1;
+                  if ((currencyType.indexOf(row["instrument"]) !== -1 || currencyType.indexOf(row["instrumentType"]) !== -1) && !["value", "value*", "chng", "%chng", "premium turnover"].includes(col.heading.toLowerCase()) || col.format === "currNumber") {
+                    formatData = CurrDecimalFixed(_val / dividedBy).toString();
+                  } else {
+                    formatData = DecimalFixed(_val / dividedBy, false, col.chkVal || false).toString();
+                  }
+                }
+                if (col.issueLink) {
+                  var uri = "";
+                  var secType = row["status"];
+                  if (typeof secType === "undefined") {
+                    secType = "Past";
+                  }
+                  var seriesType = row["series"];
+                  if (typeof seriesType === "undefined") {
+                    uri = "/market-data/issue-information?symbol=" + row["symbol"] + "&type=" + secType;
+                  } else {
+                    uri = "/market-data/issue-information?symbol=" + row["symbol"] + "&series=" + seriesType + "&type=" + secType;
+                  }
+                  return td({ width: col.width }, a({ href: uri, target: "_blank" }, row[col.name]));
+                }
+                if (col.ofsLink) {
+                  var _uri = "";
+                  var _secType = row["status"];
+                  if (typeof _secType === "undefined") {
+                    _secType = "Past";
+                  }
+                  var _seriesType = row["series"];
+                  if (typeof _seriesType === "undefined") {
+                    _uri = "/market-data/ofs-information?symbol=" + row["symbol"] + "&type=" + _secType;
+                  } else {
+                    _uri = "/market-data/ofs-information?symbol=" + encodeURIComponent(row["symbol"]) + "&series=" + _seriesType + "&type=" + _secType;
+                  }
+                  return td({ width: col.width }, a({ href: _uri, target: "_blank" }, "View"));
+                }
+                if (col.landing) {
+                  var _uri2 = void 0;
+                  switch (col.landing.toLowerCase()) {
+                    case "quote-currency":
+                      if (currencyType.indexOf(row["instrument"]) !== -1) {
+                        _uri2 = "/currency-getquote?identifier=" + encodeURIComponent(row["identifier"]);
+                      }
+                      break;
+                    case "home-quote-currency":
+                      if (currencyType.indexOf(row["instrument"]) !== -1) {
+                        _uri2 = "/currency-getquote?identifier=" + encodeURIComponent(row["identifier"]);
+                      }
+                      break;
+                    case "market-equity-watch":
+                      if (row.key === "FIXED INCOME INDICES") {
+                        _uri2 = false;
+                      } else {
+                        _uri2 = "/market-data/live-equity-market?symbol=" + encodeURIComponent(row["index"]);
+                      }
+                      break;
+                    default:
+                      _uri2 = "#";
+                  }
+                  if (_uri2) {
+                    return td({ width: col.width }, a({ href: _uri2, target: "_blank" }, row[col.name]));
+                  } else {
+                    return td({ width: col.width }, row[col.name]);
+                  }
+                }
+                if (col.heading.toLowerCase() === "symbol" && row["priority"] !== 1) {
+                  if (IRF.indexOf(row["instrument"]) !== -1 || IRF.indexOf(row["instrumentType"]) !== -1) {
+                    return td({ width: col.width }, a({
+                      href: "/interest-rate-future-getquote?symbol=" + encodeURIComponent(row[col.name]) + "&expiryDate=" + row.expiryDate,
+                      target: "_blank"
+                    }, row[col.name]));
+                  } else if (quoteEquityDerivativeLink.indexOf(row["instrumentType"]) !== -1) {
+                    return td({ width: col.width }, a({
+                      href: "/get-quotes/derivatives?symbol=" + encodeURIComponent(row[col.name]) + "&identifier=" + encodeURIComponent(row.identifier),
+                      target: "_blank"
+                    }, row[col.name]));
+                  } else if (quoteIndicesDerivativeLink.indexOf(row["instrumentType"]) !== -1) {
+                    return td({ width: col.width }, a({
+                      href: "/get-quotes/derivatives?symbol=" + encodeURIComponent(row[col.name]) + "&identifier=" + encodeURIComponent(row.identifier),
+                      target: "_blank"
+                    }, row[col.name]));
+                  } else if (currencyType.indexOf(row["instrumentType"]) !== -1) {
+                    return td({ width: col.width }, a({
+                      href: "/currency-getquote?identifier=" + encodeURIComponent(row["identifier"]),
+                      target: "_blank"
+                    }, row[col.name]));
+                  } else if (commodityType.indexOf(row["instrumentType"]) !== -1) {
+                    return td({ width: col.width }, a({
+                      href: "/commodity-getquote?symbol=" + encodeURIComponent(row[col.name]) + "&expiryDate=" + encodeURIComponent(row.expiryDate) + "&instrumentType=" + encodeURIComponent(row.instrumentType),
+                      target: "_blank"
+                    }, row[col.name]));
+                  } else {
+                    if (col.quoteType && col.quoteType === bondsKey) {
+                      return td({ width: col.width }, a({
+                        href: "/get-quotes/" + col.quoteType + "?symbol=" + encodeURIComponent(row[col.name]) + "&series=" + encodeURIComponent(row["series"]) + "&maturityDate=" + encodeURIComponent(row["maturity_date"]),
+                        target: "_blank"
+                      }, row[col.name]));
+                    }
+                    return td({ width: col.width }, a({
+                      href: "/get-quotes/" + (col.quoteType || getEquityType(row.meta)) + "?symbol=" + encodeURIComponent(row[col.name]),
+                      target: "_blank"
+                    }, row[col.name]));
+                  }
+                } else if (col.chkVal) {
+                  var chkClassName = row[col.name] < 0 ? "text-right redTxt" : "text-right greenTxt";
+                  if (row[col.name] === 0) {
+                    chkClassName = "text-right";
+                  }
+                  return td({ width: col.width, class: chkClassName }, formatData);
+                } else if (col.chkHigh) {
+                  var perVal = parseFloat(row["nearWKH"] || "");
+                  if (perVal >= 0) {
+                    return td({
+                      width: col.width,
+                      class: className,
+                      "data-val": Math.sign(perVal)
+                    }, span({
+                      class: Math.sign(perVal) < 0 ? "multi_arrows_down" : "multi_arrows_up",
+                      id: "HArrow" + t
+                    }, createArrow(perVal, "HArrow" + t)), formatData);
+                  } else {
+                    return td({ width: col.width, class: className }, formatData);
+                  }
+                } else if (col.chkLow) {
+                  var _perVal = parseFloat(row["nearWKL"] || "");
+                  if (_perVal < 0) {
+                    return td({ width: col.width, class: className }, span({
+                      class: Math.sign(_perVal) < 0 ? "multi_arrows_down" : "multi_arrows_up",
+                      id: "LArrow" + t
+                    }, createArrow(_perVal, "LArrow" + t)), formatData);
+                  } else {
+                    return td({ width: col.width, class: className }, formatData);
+                  }
+                } else if (col.isSparkline) {
+                  if (_this3.state.hoverColData.length) {
+                    return td({ width: col.width, class: "text-center" }, a({ href: "javascript:;", class: "show_link", "aria-label": "today-graph" }, img({
+                      class: "graph_icon_tbl",
+                      src: row[col.name],
+                      alt: ""
+                    }), div({ class: "hover_table", role: "tooltip", 'aria-hidden': "true" }, HoverTable({
+                      tableStyle: {},
+                      colData: _this3.state.hoverColData || [],
+                      rowData: row || []
+                    }))));
+                  } else {
+                    return td({
+                      width: col.width,
+                      id: "sparkline" + t,
+                      on: {
+                        change: function change(e) {}
+                      }
+                    }, "");
+                  }
+                } else if (col.heading === "Today" || col.name === "chartTodayPath") {
+                  if (row[col.name] && row[col.name] !== null && imageType.indexOf(row[col.name].split('.').pop().toLowerCase()) !== -1) {
+                    return td({ width: col.width, class: "text-center" }, a({ href: "javascript:;", class: "show_link", "aria-label": symbol + "-today-graph" }, img({
+                      class: "graph_icon_tbl",
+                      src: row[col.name],
+                      alt: ""
+                    })));
+                  } else {
+                    return td({ width: col.width, class: "text-center" }, "");
+                  }
+                } else if (col.indicator) {
+                  className = className + " lowHighInd";
+                  var indVal = void 0;
+                  var _perVal2 = parseFloat(row["nearWKH"] || "");
+                  var perValL = parseFloat(row["nearWKL"] || "");
+
+                  if (_perVal2 >= 0 && _perVal2 <= 7) {
+                    indVal = _perVal2;
+                  } else {
+                    indVal = perValL;
+                  }
+                  if (indVal) {
+                    return td({
+                      width: col.width,
+                      class: className,
+                      "data-val": Math.sign(indVal)
+                    }, formatData, span({
+                      class: Math.sign(indVal) < 0 ? "multi_arrows_down" : "multi_arrows_up",
+                      id: "IndHArrow" + t,
+                      role: "img",
+                      "aria-label": Math.sign(indVal) < 0 ? "" + row.symbol + " " + col.name + " Multi Arrows Down" : "" + row.symbol + " " + col.name + " Multi Arrows Up"
+                    }, createArrow(indVal, "IndHArrow" + t)));
+                  } else {
+                    return td({ width: col.width, class: className }, formatData);
+                  }
+
+                  /*let perVal = parseFloat(row['pChange'] || row['per']);
+                                          return td({ width: col.width, class: className }, span({
+                                              class: Math.sign(perVal) < 0 ? "multi_arrows_down" : "multi_arrows_up",
+                                              id: 'arrow' + t
+                                          }, createArrow(perVal, 'arrow' + t)), formatData)*/
+                } else {
+                  if (!formatData) {
+                    formatData = row[col.name] ? row[col.name].toString() : "-";
+                  }
+                  var bodyContent = void 0;
+                  if (formatData.length > 120) {
+                    var uniqueId = generateId();
+                    var readMoreTxt = a({ class: "readMore" }, {
+                      on: {
+                        click: function click(e) {
+                          readMore("readMore" + uniqueId + t, col.name, t);
+                        }
+                      }
+                    }, "Read More");
+                    bodyContent = td({ width: col.width, class: className }, span({
+                      class: "content eclipse",
+                      id: "readMore" + uniqueId + t
+                    }, ""), readMoreTxt);
+                    bodyContent.args[2].elem.innerHTML = formatData.substr(0, 120) + "...";
+                  } else {
+                    bodyContent = td({ width: col.width, class: className }, "");
+                    bodyContent.elem.innerHTML = formatData;
+                  }
+                  return bodyContent;
+                }
+              })));
+              if (_this3.state.grpData) {
+                if (t > 0) {
+                  if (row.key !== _this3.state.rowData[t - 1].key) {
+                    var link = indiceslinks[row.key];
+                    var grpBreak = link ? tr(td({
+                      class: "p-2 bold grpCell",
+                      colspan: _this3.state.colData.length,
+                      scope: "colgroup"
+                    }, a({ href: link, target: "_blank" }, row.key))) : tr(td({
+                      class: "p-2 bold grpCell",
+                      colspan: _this3.state.colData.length,
+                      scope: "colgroup"
+                    }, row.key));
+
+                    rows.push(grpBreak);
+                    rows.push(rowDomObj);
+                  } else {
+                    rows.push(rowDomObj);
+                  }
+                } else {
+                  var _this3$state$grpMeta = _this3.state.grpMeta,
+                      previousDay = _this3$state$grpMeta.previousDay,
+                      oneWeakAgo = _this3$state$grpMeta.oneWeakAgo,
+                      oneMonthAgo = _this3$state$grpMeta.oneMonthAgo,
+                      oneYearAgo = _this3$state$grpMeta.oneYearAgo;
+
+                  var _link = indiceslinks[row.key];
+                  var _grpBreak = _link ? tr(td({
+                    class: "p-2 bold grpCell",
+                    colspan: _this3.state.colData.length,
+                    scope: "colgroup"
+                  }, a({ href: _link, target: "_blank" }, row.key))) : tr(td({
+                    class: "p-2 bold grpCell",
+                    colspan: _this3.state.colData.length,
+                    scope: "colgroup"
+                  }, row.key.toUpperCase()));
+                  rows.push(_grpBreak);
+                  rows.push(rowDomObj);
+                }
+              } else {
+                rows.push(rowDomObj);
+              }
+            });
+          } else {
+            var noDataMsg = "-";
+            /*if (tableId.id.toUpperCase().includes('ACTIVE')) {
+                                  noDataMsg = 'Currently no active issues';
+                              } else {
+                                  noDataMsg = 'No Records';
+                              }*/
+            noDataMsg = "No Records";
+            rows.push(tr(td({
+              colspan: _this3.state.colData.length,
+              class: "text-center emptyRow"
+            }, noDataMsg)));
+          }
+          B.renderAll(rows, e);
+        }
+      }
+    }));
+
+    //mandatory code for a BlinkUI component
+    _this3.args = dom.args;
+    _this3.elem = dom.elem;
+    _this3.elem.cmp = _this3;
+    //mandatory code for a BlinkUI component ends
+    return _this3;
+  }
+
+  return bidDetailsTable;
+}(BlinkElement);
+
+instantiate("bidDetailsTable", bidDetailsTable);

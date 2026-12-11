@@ -1,0 +1,8 @@
+pandas
+beautifulsoup4
+selenium
+fastapi
+uvicorn
+lxml
+requests
+webdriver-manager
